@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCOUT AI — Player Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-void:      #020c06;
+    --bg-deep:      #061009;
+    --bg-card:      #091a0e;
+    --bg-card-2:    #0d2214;
+    --bg-modal:     #0b1d10;
+    --border-dim:   #1a3d22;
+    --border-glow:  #00ff6644;
+    --accent:       #00ff66;
+    --accent-dim:   #00cc52;
+    --accent-faint: #00ff6612;
+    --accent-pulse: #00ff6633;
+    --text-primary: #e8ffe0;
+    --text-muted:   #5a8a65;
+    --text-dim:     #2e5a38;
+    --danger:       #ff3d5a;
+    --danger-bg:    #1a0008;
+    --warn:         #ffaa00;
+    --font-display: 'Orbitron', monospace;
+    --font-body:    'Inter', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+    --radius-sm:    6px;
+    --radius-md:    12px;
+    --radius-lg:    18px;
+    --radius-xl:    24px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--border-dim); border-radius: 4px; }
+
+  /* ── Grid bg texture ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--border-dim) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border-dim) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: .18;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Ambient glow orbs ── */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, #00ff6614 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--bg-deep);
+    border-right: 1px solid var(--border-dim);
+    display: flex; flex-direction: column;
+    z-index: 10;
+    padding: 0 0 24px;
+  }
+
+  .sidebar-logo {
+    padding: 28px 24px 24px;
+    border-bottom: 1px solid var(--border-dim);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .sidebar-logo-img {
+    display: block;
+    width: 100%;
+    max-width: 148px;
+    height: auto;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-family: var(--font-display);
+    font-size: 13px; font-weight: 900;
+    color: var(--bg-void);
+    flex-shrink: 0;
+    box-shadow: 0 0 16px var(--accent-pulse);
+  }
+
+  .logo-text {
+    font-family: var(--font-display);
+    font-size: 13px; font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .08em;
+    line-height: 1.2;
+  }
+
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: .15em;
+  }
+
+  .sidebar-section {
+    padding: 20px 16px 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+  }
+
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    margin: 0 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all .18s;
+    font-size: 13px;
+    color: var(--text-muted);
+    position: relative;
+  }
+
+  .sidebar-item:hover { background: var(--accent-faint); color: var(--text-primary); }
+
+  .sidebar-item.active {
+    background: var(--accent-faint);
+    color: var(--accent);
+    border: 1px solid var(--border-glow);
+  }
+
+  .sidebar-item.active::before {
+    content: '';
+    position: absolute; left: -9px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 20px;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .sidebar-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--border-dim);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 2s infinite;
+    display: inline-block;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--accent); }
+    50%       { opacity: .6; box-shadow: 0 0 14px var(--accent); }
+  }
+
+  /* ── Main ── */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+    padding: 0;
+    position: relative; z-index: 1;
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(2,12,6,.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-dim);
+    padding: 0 32px;
+    height: 64px;
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .topbar-title {
+    font-family: var(--font-display);
+    font-size: 14px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .05em;
+    flex: 1;
+  }
+
+  .topbar-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: .1em;
+    margin-top: 2px;
+  }
+
+  /* ── Search ── */
+  .search-wrap {
+    position: relative;
+    flex: 1; max-width: 360px;
+  }
+
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); width: 14px; height: 14px;
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 20px;
+    padding: 8px 16px 8px 36px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .search-input::placeholder { color: var(--text-muted); }
+
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-faint);
+  }
+
+  /* ── Btn ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: none; cursor: pointer;
+    font-family: var(--font-body); font-size: 13px; font-weight: 500;
+    border-radius: var(--radius-md);
+    padding: 9px 18px;
+    transition: all .18s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg-void);
+    box-shadow: 0 0 20px var(--accent-pulse);
+  }
+
+  .btn-primary:hover {
+    background: #33ff88;
+    box-shadow: 0 0 28px var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border-dim);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid #ff3d5a44;
+  }
+
+  .btn-danger:hover { background: #2a0010; box-shadow: 0 0 12px #ff3d5a44; }
+
+  .btn-icon {
+    width: 32px; height: 32px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border-dim);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  .btn-icon svg { width: 14px; height: 14px; }
+
+  /* ── Content area ── */
+  .content { padding: 28px 32px 40px; }
+
+  /* ── Stats row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    position: relative; overflow: hidden;
+    transition: border-color .2s;
+  }
+
+  .stat-card:hover { border-color: var(--border-glow); }
+
+  .stat-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .stat-card:hover::after { opacity: 1; }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 28px; font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 20px var(--accent-pulse);
+  }
+
+  .stat-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .stat-badge {
+    position: absolute; top: 18px; right: 18px;
+    width: 36px; height: 36px;
+    background: var(--accent-faint);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    color: var(--accent);
+  }
+
+  .stat-badge svg { width: 16px; height: 16px; }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 16px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .04em;
+  }
+
+  .section-update {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  /* ── Filter pills ── */
+  .filter-pills {
+    display: flex; gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-dim);
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+
+  .pill.active {
+    background: var(--accent-faint);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px var(--accent-faint);
+  }
+
+  /* ── Controls bar ── */
+  .controls-bar {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Player grid ── */
+  .players-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* ── Player Card ── */
+  .player-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+    position: relative; overflow: hidden;
+    transition: border-color .2s, transform .2s, box-shadow .2s;
+    cursor: pointer;
+  }
+
+  .player-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px #00ff6615, 0 0 0 1px var(--border-glow);
+  }
+
+  .player-card::before {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at top right, var(--accent-faint), transparent 70%);
+    pointer-events: none;
+  }
+
+  .player-number-badge {
+    width: 52px; height: 52px;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    display: grid; place-items: center;
+    font-family: var(--font-display);
+    font-size: 11px; font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: background .2s, border-color .2s, box-shadow .2s;
+  }
+
+  .player-card:hover .player-number-badge {
+    background: var(--accent-faint);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-pulse);
+  }
+
+  .player-info { flex: 1; min-width: 0; }
+
+  .player-name {
+    font-family: var(--font-display);
+    font-size: 14px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .03em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .player-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .player-meta span { margin-right: 6px; }
+
+  .player-stats {
+    display: flex; gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    padding: 3px 8px;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .stat-pill span { color: var(--accent); font-weight: 600; }
+
+  .player-ai {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .ai-score {
+    font-family: var(--font-display);
+    font-size: 42px; font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 24px var(--accent-pulse), 0 0 48px #00ff6620;
+  }
+
+  .ai-label {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--text-muted);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .card-actions {
+    position: absolute; top: 14px; right: 14px;
+    display: flex; gap: 6px;
+    opacity: 0;
+    transition: opacity .18s;
+  }
+
+  .player-card:hover .card-actions { opacity: 1; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-icon {
+    font-size: 48px; margin-bottom: 16px;
+    display: block; opacity: .4;
+  }
+
+  .empty-title {
+    font-family: var(--font-display);
+    font-size: 16px; color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .empty-desc { font-size: 13px; }
+
+  /* ── Loading skeleton ── */
+  @keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-2) 50%, var(--bg-card) 75%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+  }
+
+  .skeleton-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(2,12,6,.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--bg-modal);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xl);
+    width: 100%; max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(20px) scale(.97);
+    transition: transform .22s;
+    box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 1px var(--border-glow);
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+  .modal-header {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border-dim);
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .modal-icon {
+    width: 40px; height: 40px;
+    background: var(--accent-faint);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .modal-icon svg { width: 18px; height: 18px; }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .04em;
+  }
+
+  .modal-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .modal-close {
+    margin-left: auto;
+    background: transparent; border: none;
+    color: var(--text-muted); cursor: pointer;
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border-radius: 6px;
+    transition: background .18s, color .18s;
+  }
+
+  .modal-close:hover { background: var(--accent-faint); color: var(--accent); }
+  .modal-close svg { width: 16px; height: 16px; }
+
+  .modal-body { padding: 24px 28px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-group {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+
+  .form-input, .form-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color .18s, box-shadow .18s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+
+  .form-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a8a65' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  .form-input::placeholder { color: var(--text-dim); }
+
+  .form-input:focus, .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-faint);
+  }
+
+  .form-input option, .form-select option {
+    background: var(--bg-modal);
+    color: var(--text-primary);
+  }
+
+  .form-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .modal-footer {
+    padding: 16px 28px 24px;
+    display: flex; justify-content: flex-end; gap: 10px;
+    border-top: 1px solid var(--border-dim);
+  }
+
+  /* ── Confirm modal ── */
+  .confirm-modal {
+    max-width: 400px;
+  }
+
+  .confirm-body {
+    padding: 24px 28px;
+    text-align: center;
+  }
+
+  .confirm-icon {
+    width: 56px; height: 56px;
+    background: rgba(255,61,90,.08);
+    border: 1px solid rgba(255,61,90,.3);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    margin: 0 auto 16px;
+    color: var(--danger);
+  }
+
+  .confirm-icon svg { width: 24px; height: 24px; }
+
+  .confirm-title {
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .confirm-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .confirm-name {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ── Toast ── */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    z-index: 200;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  .toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+    color: var(--text-primary);
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    animation: slideIn .22s ease;
+    min-width: 260px;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .toast.success { border-color: var(--border-glow); }
+  .toast.success .toast-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .toast.error { border-color: rgba(255,61,90,.4); }
+  .toast.error .toast-dot { background: var(--danger); }
+
+  .toast-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Detail panel ── */
+  .detail-overlay {
+    position: fixed; inset: 0;
+    z-index: 90;
+    display: flex; justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .detail-overlay.open { pointer-events: all; }
+
+  .detail-scrim {
+    position: absolute; inset: 0;
+    background: rgba(2,12,6,.6);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity .25s;
+  }
+
+  .detail-overlay.open .detail-scrim { opacity: 1; }
+
+  .detail-panel {
+    position: relative;
+    width: 380px;
+    background: var(--bg-modal);
+    border-left: 1px solid var(--border-dim);
+    height: 100%;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform .25s cubic-bezier(.4,0,.2,1);
+    box-shadow: -20px 0 60px rgba(0,0,0,.4);
+  }
+
+  .detail-overlay.open .detail-panel { transform: translateX(0); }
+
+  .detail-hero {
+    background: linear-gradient(160deg, var(--bg-card-2), var(--bg-void));
+    border-bottom: 1px solid var(--border-dim);
+    padding: 32px 28px 24px;
+    text-align: center;
+    position: relative;
+  }
+
+  .detail-close {
+    position: absolute; top: 16px; left: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+
+  .detail-close:hover { border-color: var(--accent); color: var(--accent); }
+  .detail-close svg { width: 14px; height: 14px; }
+
+  .detail-avatar {
+    width: 72px; height: 72px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: grid; place-items: center;
+    font-family: var(--font-display);
+    font-size: 16px; font-weight: 900;
+    color: var(--bg-void);
+    box-shadow: 0 0 32px var(--accent-pulse), 0 0 60px #00ff6614;
+  }
+
+  .detail-name {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .detail-pos {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .detail-verified {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    background: var(--accent-faint);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: .1em;
+  }
+
+  .detail-body { padding: 24px 28px; }
+
+  .detail-score-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .detail-score-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .detail-score-num {
+    font-family: var(--font-display);
+    font-size: 52px; font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 30px var(--accent-pulse);
+  }
+
+  .detail-score-denom {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    align-self: flex-end; margin-bottom: 8px;
+  }
+
+  /* Radar chart canvas */
+  .radar-wrap {
+    flex: 1;
+    display: grid; place-items: center;
+  }
+
+  .detail-row {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-dim);
+    font-size: 13px;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+
+  .detail-row-label { color: var(--text-muted); }
+
+  .detail-row-value { color: var(--text-primary); font-weight: 500; }
+
+  .detail-stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .detail-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .detail-stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: .15em;
+    margin-bottom: 4px;
+  }
+
+  .detail-stat-value {
+    font-family: var(--font-display);
+    font-size: 22px; font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--accent-pulse);
+  }
+
+  .detail-actions {
+    display: flex; gap: 10px;
+    margin-top: 24px;
+  }
+
+  .detail-actions .btn { flex: 1; justify-content: center; }
+
+  /* ── Error msg ── */
+  .error-banner {
+    background: rgba(255,61,90,.05);
+    border: 1px solid rgba(255,61,90,.25);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--danger);
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .error-banner.show { display: block; }
+
+  /* ── Glow line accent ── */
+  .glow-line {
+    width: 3px;
+    background: linear-gradient(to bottom, transparent, var(--accent), transparent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--accent);
+    position: fixed; right: 0; top: 0; bottom: 0;
+    z-index: 5;
+  }
+
+  /* ── Position tag ── */
+  .pos-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    border: 1px solid var(--border-glow);
+    background: var(--accent-faint);
+    color: var(--accent);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .sidebar { width: 60px; }
+    .sidebar-logo { justify-content: center; padding: 24px 10px; }
+    .sidebar-logo-img { max-width: 40px; }
+    .logo-text, .logo-sub, .sidebar-item span, .sidebar-section, .sidebar-footer { display: none; }
+    .sidebar-item { justify-content: center; padding: 12px; }
+    .sidebar-item.active::before { display: none; }
+    .main { margin-left: 60px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .players-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img class="sidebar-logo-img" src="logo2.png" alt="SCOUT AI logo" />
+  </div>
+
+  <div class="sidebar-section">Main</div>
+
+  <div class="sidebar-item active">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    <span>Players</span>
+  </div>
+
+  
+
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted)">
+      <span class="status-dot"></span>
+      <span>API Live</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Top Prospects</div>
+      <div class="topbar-sub">PLAYER MANAGEMENT</div>
+    </div>
+    <div class="search-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search players, positions, countries..." />
+    </div>
+    <button class="btn btn-primary" id="openCreateBtn">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Add Player
+    </button>
+  </div>
+
+  <div class="content">
+    <!-- Stats -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-label">Total Players</div>
+        <div class="stat-value" id="statTotal">—</div>
+        <div class="stat-desc">Scouted prospects</div>
+        <div class="stat-badge"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg AI Score</div>
+        <div class="stat-value" id="statAvg">—</div>
+        <div class="stat-desc">Across all players</div>
+        <div class="stat-badge"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top Score</div>
+        <div class="stat-value" id="statTop">—</div>
+        <div class="stat-desc">Highest AI score</div>
+        <div class="stat-badge"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Countries</div>
+        <div class="stat-value" id="statCountries">—</div>
+        <div class="stat-desc">Nationalities tracked</div>
+        <div class="stat-badge"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+      </div>
+    </div>
+
+    <!-- Section header -->
+    <div class="section-header">
+      <div class="section-title">Player Roster</div>
+      <div class="section-update" id="updateTime"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+      <div class="filter-pills" id="filterPills">
+        <button class="pill active" data-pos="all">All</button>
+        <button class="pill" data-pos="Forward">Forward</button>
+        <button class="pill" data-pos="Midfield">Midfield</button>
+        <button class="pill" data-pos="Defense">Defense</button>
+        <button class="pill" data-pos="GK">GK</button>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-ghost" id="refreshBtn" title="Refresh">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Players grid -->
+    <div class="players-grid" id="playersGrid">
+      <!-- Skeleton loading -->
+      <div class="skeleton-card" id="sk1">
+        <div class="skeleton" style="width:52px;height:52px;border-radius:12px"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="width:60%;height:14px;margin-bottom:8px"></div>
+          <div class="skeleton" style="width:40%;height:11px;margin-bottom:10px"></div>
+          <div style="display:flex;gap:6px">
+            <div class="skeleton" style="width:55px;height:20px;border-radius:4px"></div>
+            <div class="skeleton" style="width:55px;height:20px;border-radius:4px"></div>
+            <div class="skeleton" style="width:55px;height:20px;border-radius:4px"></div>
+          </div>
+        </div>
+        <div class="skeleton" style="width:42px;height:52px;border-radius:6px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Glow accent -->
+<div class="glow-line"></div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── Create/Edit Modal ── -->
+<div class="modal-overlay" id="crudModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon" id="modalIcon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      </div>
+      <div>
+        <div class="modal-title" id="modalTitle">Add New Player</div>
+        <div class="modal-subtitle" id="modalSubtitle">Fill in the player's details below</div>
+      </div>
+      <button class="modal-close" id="closeCrud">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="error-banner" id="formError"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Display Number</label>
+          <input class="form-input" id="f_displayNumber" type="number" placeholder="e.g. 718" min="1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="f_name" type="text" placeholder="player#118" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Country</label>
+          <input class="form-input" id="f_country" type="text" placeholder="Ghana" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Age</label>
+          <input class="form-input" id="f_age" type="number" placeholder="19" min="14" max="45" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Position</label>
+          <select class="form-select" id="f_position">
+            <option value="">— Select —</option>
+            <option value="ST">ST — Striker</option>
+            <option value="LW">LW — Left Wing</option>
+            <option value="RW">RW — Right Wing</option>
+            <option value="CAM">CAM — Attacking Mid</option>
+            <option value="CM">CM — Central Mid</option>
+            <option value="CDM">CDM — Defensive Mid</option>
+            <option value="LB">LB — Left Back</option>
+            <option value="RB">RB — Right Back</option>
+            <option value="CB">CB — Centre Back</option>
+            <option value="GK">GK — Goalkeeper</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">AI Score</label>
+          <input class="form-input" id="f_aiScore" type="number" placeholder="89" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Speed (SPD)</label>
+          <input class="form-input" id="f_speed" type="number" placeholder="92" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dribbling (DRI)</label>
+          <input class="form-input" id="f_dribbling" type="number" placeholder="91" min="0" max="100" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Shooting (SHO)</label>
+          <input class="form-input" id="f_shooting" type="number" placeholder="82" min="0" max="100" />
+          <div class="form-hint">All stats are rated 0–100</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelCrud">Cancel</button>
+      <button class="btn btn-primary" id="saveCrud">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <span id="saveBtnLabel">Create Player</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete Confirm Modal ── -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal confirm-modal">
+    <div class="modal-header" style="border:none;padding-bottom:0">
+      <button class="modal-close" id="closeDelete" style="margin-left:auto">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="confirm-body">
+      <div class="confirm-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+      </div>
+      <div class="confirm-title">Remove Player</div>
+      <div class="confirm-desc">
+        This will permanently delete <span class="confirm-name" id="deletePlayerName">player#118</span> from the roster. This action cannot be undone.
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:center;gap:12px">
+      <button class="btn btn-ghost" id="cancelDelete">Keep Player</button>
+      <button class="btn btn-danger" id="confirmDelete">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Detail Panel ── -->
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-scrim" id="detailScrim"></div>
+  <div class="detail-panel">
+    <div class="detail-hero">
+      <button class="detail-close" id="detailClose">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div class="detail-avatar" id="d_avatar">#718</div>
+      <div class="detail-name" id="d_name">player#118</div>
+      <div class="detail-pos" id="d_pos">LW · 19 YEARS OLD</div>
+      <div class="detail-verified">✓ VERIFIED</div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-score-block">
+        <div>
+          <div class="detail-score-label">AI Talent Score</div>
+          <div style="display:flex;align-items:flex-end;gap:4px">
+            <div class="detail-score-num" id="d_aiScore">89</div>
+            <div class="detail-score-denom">/100</div>
+          </div>
+        </div>
+        <div class="radar-wrap">
+          <canvas id="radarCanvas" width="120" height="120"></canvas>
+        </div>
+      </div>
+
+      <div class="detail-stats-grid">
+        <div class="detail-stat">
+          <div class="detail-stat-label">SPD</div>
+          <div class="detail-stat-value" id="d_spd">92</div>
+        </div>
+        <div class="detail-stat">
+          <div class="detail-stat-label">DRI</div>
+          <div class="detail-stat-value" id="d_dri">91</div>
+        </div>
+        <div class="detail-stat">
+          <div class="detail-stat-label">SHO</div>
+          <div class="detail-stat-value" id="d_sho">82</div>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-row-label">Country</span>
+        <span class="detail-row-value" id="d_country">Ghana</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-row-label">Position</span>
+        <span class="detail-row-value" id="d_position"><span class="pos-tag">LW</span></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-row-label">Display #</span>
+        <span class="detail-row-value" id="d_dispNum">#718</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-row-label">Added</span>
+        <span class="detail-row-value" id="d_created">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-row-label">Updated</span>
+        <span class="detail-row-value" id="d_updated">—</span>
+      </div>
+
+      <div class="detail-actions">
+        <button class="btn btn-ghost" id="d_editBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Edit
+        </button>
+        <button class="btn btn-danger" id="d_deleteBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8080/api/players';
+
+// Position → filter category map
+const POS_MAP = {
+  ST:'Forward', LW:'Forward', RW:'Forward', CF:'Forward',
+  CAM:'Midfield', CM:'Midfield', CDM:'Midfield',
+  LB:'Defense', RB:'Defense', CB:'Defense', LWB:'Defense', RWB:'Defense',
+  GK:'GK'
+};
+
+let allPlayers = [];
+let currentFilter = 'all';
+let currentSearch = '';
+let editingId = null;
+let deleteTargetId = null;
+let detailPlayer = null;
+
+// ── DOM refs ──
+const grid = document.getElementById('playersGrid');
+const searchInput = document.getElementById('searchInput');
+const filterPills = document.getElementById('filterPills');
+const openCreateBtn = document.getElementById('openCreateBtn');
+const refreshBtn = document.getElementById('refreshBtn');
+
+const crudModal = document.getElementById('crudModal');
+const closeCrud = document.getElementById('closeCrud');
+const cancelCrud = document.getElementById('cancelCrud');
+const saveCrud = document.getElementById('saveCrud');
+const modalTitle = document.getElementById('modalTitle');
+const modalSubtitle = document.getElementById('modalSubtitle');
+const saveBtnLabel = document.getElementById('saveBtnLabel');
+const formError = document.getElementById('formError');
+
+const deleteModal = document.getElementById('deleteModal');
+const closeDelete = document.getElementById('closeDelete');
+const cancelDelete = document.getElementById('cancelDelete');
+const confirmDelete = document.getElementById('confirmDelete');
+const deletePlayerName = document.getElementById('deletePlayerName');
+
+const detailOverlay = document.getElementById('detailOverlay');
+const detailScrim = document.getElementById('detailScrim');
+const detailClose = document.getElementById('detailClose');
+
+// ── API ──
+async function fetchPlayers() {
+  const res = await fetch(API);
+  if (!res.ok) throw new Error('Failed to load players');
+  return res.json();
+}
+
+async function createPlayer(data) {
+  const res = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+  if (!res.ok) throw new Error('Failed to create player');
+  return res.json();
+}
+
+async function updatePlayer(id, data) {
+  const res = await fetch(`${API}/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+  if (!res.ok) throw new Error('Failed to update player');
+  return res.json();
+}
+
+async function deletePlayer(id) {
+  const res = await fetch(`${API}/${id}`, { method:'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete player');
+}
+
+// ── Toast ──
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-dot"></span>${msg}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ── Stats ──
+function updateStats(players) {
+  document.getElementById('statTotal').textContent = players.length;
+  if (!players.length) {
+    document.getElementById('statAvg').textContent = '—';
+    document.getElementById('statTop').textContent = '—';
+    document.getElementById('statCountries').textContent = '—';
+    return;
+  }
+  const avg = Math.round(players.reduce((s,p) => s + p.aiScore, 0) / players.length);
+  const top = Math.max(...players.map(p => p.aiScore));
+  const countries = new Set(players.map(p => p.country)).size;
+  document.getElementById('statAvg').textContent = avg;
+  document.getElementById('statTop').textContent = top;
+  document.getElementById('statCountries').textContent = countries;
+}
+
+// ── Render ──
+function getFiltered() {
+  return allPlayers.filter(p => {
+    const matchPos = currentFilter === 'all' || POS_MAP[p.position] === currentFilter || p.position === currentFilter;
+    const q = currentSearch.toLowerCase();
+    const matchSearch = !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.country.toLowerCase().includes(q) ||
+      p.position.toLowerCase().includes(q) ||
+      String(p.displayNumber).includes(q);
+    return matchPos && matchSearch;
+  });
+}
+
+function renderCards() {
+  const filtered = getFiltered();
+  grid.innerHTML = '';
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-icon">⚽</span>
+        <div class="empty-title">No players found</div>
+        <div class="empty-desc">Try adjusting your search or filters, or add a new player.</div>
+      </div>`;
+    return;
+  }
+
+  filtered.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <div class="player-number-badge">#${p.displayNumber}</div>
+      <div class="player-info">
+        <div class="player-name">${p.name}</div>
+        <div class="player-meta">
+          <span>🌍 ${p.country}</span>
+          <span>· ${p.age} yrs</span>
+          <span>· <span class="pos-tag">${p.position}</span></span>
+        </div>
+        <div class="player-stats">
+          <div class="stat-pill">SPD <span>${p.speed}</span></div>
+          <div class="stat-pill">DRI <span>${p.dribbling}</span></div>
+          <div class="stat-pill">SHO <span>${p.shooting}</span></div>
+        </div>
+      </div>
+      <div class="player-ai">
+        <div class="ai-score">${p.aiScore}</div>
+        <div class="ai-label">AI SCORE</div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-icon" title="Edit" onclick="openEdit(event,${p.id})">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        </button>
+        <button class="btn-icon danger" title="Delete" onclick="openDeleteFromCard(event,${p.id})">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+      </div>
+    `;
+    card.addEventListener('click', () => openDetail(p));
+    grid.appendChild(card);
+  });
+}
+
+// ── Load ──
+async function loadPlayers() {
+  try {
+    allPlayers = await fetchPlayers();
+    updateStats(allPlayers);
+    renderCards();
+    document.getElementById('updateTime').textContent = 'Updated just now';
+  } catch (e) {
+    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">⚠️</span><div class="empty-title">Connection failed</div><div class="empty-desc">Could not reach the API. Make sure the server is running at localhost:8080.</div></div>`;
+    toast('API connection failed — showing offline state', 'error');
+  }
+}
+
+// ── Filters ──
+filterPills.addEventListener('click', e => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  filterPills.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  currentFilter = pill.dataset.pos;
+  renderCards();
+});
+
+searchInput.addEventListener('input', () => {
+  currentSearch = searchInput.value;
+  renderCards();
+});
+
+refreshBtn.addEventListener('click', loadPlayers);
+
+// ── CRUD Modal ──
+function resetForm() {
+  ['f_displayNumber','f_name','f_country','f_age','f_position','f_aiScore','f_speed','f_dribbling','f_shooting']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  formError.className = 'error-banner';
+}
+
+function openCreate() {
+  editingId = null;
+  resetForm();
+  modalTitle.textContent = 'Add New Player';
+  modalSubtitle.textContent = "Fill in the player's scouting details";
+  saveBtnLabel.textContent = 'Create Player';
+  document.getElementById('modalIcon').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>`;
+  crudModal.classList.add('open');
+}
+
+function openEdit(e, id) {
+  e && e.stopPropagation();
+  const p = allPlayers.find(x => x.id === id);
+  if (!p) return;
+  editingId = id;
+  resetForm();
+  document.getElementById('f_displayNumber').value = p.displayNumber;
+  document.getElementById('f_name').value = p.name;
+  document.getElementById('f_country').value = p.country;
+  document.getElementById('f_age').value = p.age;
+  document.getElementById('f_position').value = p.position;
+  document.getElementById('f_aiScore').value = p.aiScore;
+  document.getElementById('f_speed').value = p.speed;
+  document.getElementById('f_dribbling').value = p.dribbling;
+  document.getElementById('f_shooting').value = p.shooting;
+  modalTitle.textContent = 'Edit Player';
+  modalSubtitle.textContent = `Updating ${p.name}`;
+  saveBtnLabel.textContent = 'Save Changes';
+  document.getElementById('modalIcon').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>`;
+  crudModal.classList.add('open');
+}
+
+function closeCrudModal() { crudModal.classList.remove('open'); }
+
+openCreateBtn.addEventListener('click', openCreate);
+closeCrud.addEventListener('click', closeCrudModal);
+cancelCrud.addEventListener('click', closeCrudModal);
+crudModal.addEventListener('click', e => { if (e.target === crudModal) closeCrudModal(); });
+
+saveCrud.addEventListener('click', async () => {
+  formError.className = 'error-banner';
+
+  const displayNumber = parseInt(document.getElementById('f_displayNumber').value);
+  const name = document.getElementById('f_name').value.trim();
+  const country = document.getElementById('f_country').value.trim();
+  const age = parseInt(document.getElementById('f_age').value);
+  const position = document.getElementById('f_position').value;
+  const aiScore = parseInt(document.getElementById('f_aiScore').value);
+  const speed = parseInt(document.getElementById('f_speed').value);
+  const dribbling = parseInt(document.getElementById('f_dribbling').value);
+  const shooting = parseInt(document.getElementById('f_shooting').value);
+
+  if (!name || !country || !position || isNaN(displayNumber) || isNaN(age) || isNaN(aiScore) || isNaN(speed) || isNaN(dribbling) || isNaN(shooting)) {
+    formError.textContent = 'All fields are required. Please fill in the complete player profile.';
+    formError.className = 'error-banner show';
+    return;
+  }
+
+  const data = { displayNumber, name, country, age, position, aiScore, speed, dribbling, shooting };
+  saveCrud.disabled = true;
+  saveCrud.style.opacity = '.6';
+
+  try {
+    if (editingId) {
+      const updated = await updatePlayer(editingId, data);
+      const idx = allPlayers.findIndex(p => p.id === editingId);
+      if (idx !== -1) allPlayers[idx] = updated;
+      toast(`${updated.name} updated successfully`);
+      if (detailPlayer && detailPlayer.id === editingId) {
+        detailPlayer = updated;
+        populateDetail(updated);
+      }
+    } else {
+      const created = await createPlayer(data);
+      allPlayers.unshift(created);
+      toast(`${created.name} added to roster`);
+    }
+    updateStats(allPlayers);
+    renderCards();
+    closeCrudModal();
+  } catch (e) {
+    formError.textContent = e.message || 'Something went wrong. Check the API connection.';
+    formError.className = 'error-banner show';
+    toast('Save failed — check API', 'error');
+  } finally {
+    saveCrud.disabled = false;
+    saveCrud.style.opacity = '1';
+  }
+});
+
+// ── Delete Modal ──
+function openDeleteModal(id) {
+  const p = allPlayers.find(x => x.id === id);
+  if (!p) return;
+  deleteTargetId = id;
+  deletePlayerName.textContent = p.name;
+  deleteModal.classList.add('open');
+}
+
+function openDeleteFromCard(e, id) {
+  e && e.stopPropagation();
+  openDeleteModal(id);
+}
+
+closeDelete.addEventListener('click', () => deleteModal.classList.remove('open'));
+cancelDelete.addEventListener('click', () => deleteModal.classList.remove('open'));
+deleteModal.addEventListener('click', e => { if (e.target === deleteModal) deleteModal.classList.remove('open'); });
+
+confirmDelete.addEventListener('click', async () => {
+  if (!deleteTargetId) return;
+  confirmDelete.disabled = true;
+  try {
+    await deletePlayer(deleteTargetId);
+    const p = allPlayers.find(x => x.id === deleteTargetId);
+    allPlayers = allPlayers.filter(x => x.id !== deleteTargetId);
+    updateStats(allPlayers);
+    renderCards();
+    deleteModal.classList.remove('open');
+    if (detailOverlay.classList.contains('open') && detailPlayer && detailPlayer.id === deleteTargetId) {
+      detailOverlay.classList.remove('open');
+    }
+    toast(`${p?.name || 'Player'} removed from roster`);
+  } catch (e) {
+    toast('Delete failed — check API', 'error');
+  } finally {
+    confirmDelete.disabled = false;
+    deleteTargetId = null;
+  }
+});
+
+// ── Detail Panel ──
+function populateDetail(p) {
+  document.getElementById('d_avatar').textContent = `#${p.displayNumber}`;
+  document.getElementById('d_name').textContent = p.name;
+  document.getElementById('d_pos').textContent = `${p.position} · ${p.age} YEARS OLD`;
+  document.getElementById('d_aiScore').textContent = p.aiScore;
+  document.getElementById('d_spd').textContent = p.speed;
+  document.getElementById('d_dri').textContent = p.dribbling;
+  document.getElementById('d_sho').textContent = p.shooting;
+  document.getElementById('d_country').textContent = p.country;
+  document.getElementById('d_position').innerHTML = `<span class="pos-tag">${p.position}</span>`;
+  document.getElementById('d_dispNum').textContent = `#${p.displayNumber}`;
+  document.getElementById('d_created').textContent = p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+  document.getElementById('d_updated').textContent = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+  drawRadar(p.speed, p.dribbling, p.shooting, p.aiScore);
+}
+
+function openDetail(p) {
+  detailPlayer = p;
+  populateDetail(p);
+  detailOverlay.classList.add('open');
+}
+
+detailClose.addEventListener('click', () => detailOverlay.classList.remove('open'));
+detailScrim.addEventListener('click', () => detailOverlay.classList.remove('open'));
+
+document.getElementById('d_editBtn').addEventListener('click', () => {
+  detailOverlay.classList.remove('open');
+  openEdit(null, detailPlayer.id);
+});
+
+document.getElementById('d_deleteBtn').addEventListener('click', () => {
+  detailOverlay.classList.remove('open');
+  openDeleteModal(detailPlayer.id);
+});
+
+// ── Radar canvas ──
+function drawRadar(spd, dri, sho, ai) {
+  const canvas = document.getElementById('radarCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 120, H = 120, cx = 60, cy = 60, R = 44;
+  ctx.clearRect(0,0,W,H);
+
+  const labels = ['Pace','Shoot','Pass','Drib','Def','Phys'];
+  const vals = [spd/100, sho/100, ai/100, dri/100, 0.6, 0.7];
+  const n = 6;
+
+  // bg rings
+  ctx.strokeStyle = '#1a3d22';
+  ctx.lineWidth = 1;
+  for (let r = 1; r <= 3; r++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 / n) * i - Math.PI/2;
+      const x = cx + Math.cos(a) * R * r/3;
+      const y = cy + Math.sin(a) * R * r/3;
+      i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  // spokes
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 / n) * i - Math.PI/2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a)*R, cy + Math.sin(a)*R);
+    ctx.strokeStyle = '#1a3d22'; ctx.stroke();
+  }
+  // data polygon
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 / n) * i - Math.PI/2;
+    const x = cx + Math.cos(a) * R * vals[i];
+    const y = cy + Math.sin(a) * R * vals[i];
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#00ff6622';
+  ctx.strokeStyle = '#00ff66';
+  ctx.lineWidth = 1.5;
+  ctx.fill(); ctx.stroke();
+  // dots
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 / n) * i - Math.PI/2;
+    const x = cx + Math.cos(a) * R * vals[i];
+    const y = cy + Math.sin(a) * R * vals[i];
+    ctx.beginPath();
+    ctx.arc(x,y,3,0,Math.PI*2);
+    ctx.fillStyle = '#00ff66';
+    ctx.shadowBlur = 6; ctx.shadowColor = '#00ff66';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+// ── Init ──
+loadPlayers();
+</script>
+</body>
+</html>
